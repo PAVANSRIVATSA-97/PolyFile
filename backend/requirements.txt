@@ -1,0 +1,6 @@
+fastapi>=0.168,<1.0
+uvicorn[standard]>=0.58,<1.0
+python-multipart>=0.0.37
+pdf2docx>=0.5.13,<0.6
+pymupdf>=2.3,<3
+pypdf>=7.4,<8
