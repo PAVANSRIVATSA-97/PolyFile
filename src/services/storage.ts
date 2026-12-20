@@ -83,19 +83,58 @@ export function uniqueFile(kind: FolderKind, desiredName: string): File {
   return candidate;
 }
 
+/**
+ * Reads any file:// or content:// URI through React Native's networking layer.
+ * Used when expo-file-system refuses to read a path outside the app's sandbox
+ * (e.g. picker/cache files in Expo Go, which scopes file access per project).
+ */
+async function readAsBase64ViaFetch(uri: string): Promise<string> {
+  const response = await fetch(uri);
+  const blob = await response.blob();
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? '');
+      resolve(dataUrl.slice(dataUrl.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error(`Could not read ${uri}`));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Copies `sourceUri` into `destination`, falling back to a byte copy when direct access is denied. */
+async function copyInto(sourceUri: string, destination: File): Promise<void> {
+  try {
+    await new File(sourceUri).copy(destination);
+    return;
+  } catch (error) {
+    console.warn('Direct copy failed, falling back to byte copy:', error);
+  }
+  const base64 = await readAsBase64ViaFetch(sourceUri);
+  destination.create({ overwrite: true });
+  await destination.write(base64, { encoding: 'base64' });
+}
+
 /** Copies a picked/captured file (cache URI) into persistent storage. */
 export async function importFile(sourceUri: string, name: string, kind: FolderKind = 'requested'): Promise<StoredFile> {
-  const source = new File(sourceUri);
   const destination = uniqueFile(kind, name);
-  await source.copy(destination);
+  await copyInto(sourceUri, destination);
   return toStoredFile(new File(destination.uri));
 }
 
 /** Moves a freshly produced file (e.g. in cache) into the output folder. */
 export async function moveToOutput(sourceUri: string, name: string): Promise<StoredFile> {
-  const source = new File(sourceUri);
   const destination = uniqueFile('output', name);
-  await source.move(destination);
+  try {
+    await new File(sourceUri).move(destination);
+  } catch {
+    await copyInto(sourceUri, destination);
+    try {
+      new File(sourceUri).delete();
+    } catch {
+      // Temp file outside our sandbox; the OS clears the cache eventually.
+    }
+  }
   return toStoredFile(new File(destination.uri));
 }
 
