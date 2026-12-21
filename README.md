@@ -20,6 +20,8 @@ PolyFile is **free for everyone**: no ads, no subscriptions, no sign-up, no payw
 3. Open the downloaded file and tap **Install**. If Android asks, allow installs from your browser; this is normal for apps that come from outside the Play Store.
 4. Open **PolyFile**, pick a file or snap a photo, and try any tool.
 
+It works on Android phones with a 64-bit processor (arm64), which covers practically every phone from the last several years. The download is kept small by including code for that processor type only.
+
 New versions are published on the same [Releases](https://github.com/PAVANSRIVATSA-97/PolyFile/releases) page. Installing a newer APK updates the app and keeps your files.
 
 ## What is PolyFile?
