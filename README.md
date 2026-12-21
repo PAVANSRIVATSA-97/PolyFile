@@ -48,7 +48,7 @@ PolyFile is a mobile app for converting and editing files straight from your pho
 - **Search, filter and multi-select** across your files, with batch delete, batch save and "run a tool on the selection".
 - **Light and dark themes**, a server status indicator, recent activity on the home screen, and a storage summary in Settings.
 
-## Why we built it
+## Why I built it
 
 Converting a file on a phone is usually painful. You search for a converter website, upload your document to a server you know nothing about, and dodge pop-ups and ads. Often you hit a page limit, and then hunt for the download in your browser's files. Every task (merge, compress, sign, convert) can mean a different website or a different app.
 
