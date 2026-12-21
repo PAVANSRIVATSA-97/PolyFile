@@ -50,9 +50,9 @@ PolyFile is a mobile app for converting and editing files straight from your pho
 
 ## Why I built it
 
-Converting a file on a phone is usually painful. You search for a converter website, upload your document to a server you know nothing about, and dodge pop-ups and ads. Often you hit a page limit, and then hunt for the download in your browser's files. Every task (merge, compress, sign, convert) can mean a different website or a different app.
+Converting a file on a phone is usually painful, and I kept running into it myself. You search for a converter website, upload your document to a server you know nothing about, and dodge pop-ups and ads. Often you hit a page limit, and then hunt for the download in your browser's files. Every task (merge, compress, sign, convert) can mean a different website or a different app.
 
-PolyFile was created to make that **one fast, private, phone-first workflow**:
+I built PolyFile to turn all of that into **one fast, private, phone-first workflow**:
 
 - **One app for the everyday jobs.** The 25 tools cover what people actually need for forms, assignments, invoices, and photos of documents.
 - **Built for the phone.** It works with your camera, gallery and file manager, and is sized for one-handed use. Results land back on your phone, not in a browser download list.
