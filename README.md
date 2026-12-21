@@ -1,114 +1,208 @@
-# PolyFile
+<p align="center">
+  <img src="assets/icon.png" width="120" alt="PolyFile icon" />
+</p>
 
-A minimalist mobile file converter built with **Expo (React Native + TypeScript, Expo Router)** and a **Python FastAPI** document-conversion backend.
+<h1 align="center">PolyFile</h1>
 
-| Conversion | Engine |
+<p align="center">
+  A pocket file converter and PDF toolkit for Android: 25 tools, one app, no ads.<br/>
+  <a href="https://github.com/PAVANSRIVATSA-97/PolyFile/releases/latest"><b>Download the latest APK</b></a>
+</p>
+
+---
+
+## What is PolyFile?
+
+PolyFile is a mobile app for converting and editing files straight from your phone. Pick a file from your storage, choose a photo from the gallery, or take one with the camera. Then choose a tool and get the result back in seconds. Everything you work on stays organised in two folders inside the app, **Requested Files** (your inputs) and **Output Files** (your results). You can open, share, rename, or save any file to your phone's Gallery or a folder such as Downloads.
+
+### Tools
+
+| Group | Tools |
 | --- | --- |
-| PNG ⇄ JPG / JPEG ⇄ WebP (with quality) | On-device (`expo-image-manipulator`) |
-| One or many images → PDF | On-device (`expo-print`) |
-| PDF → DOCX | Server (`pdf2docx`) |
-| DOCX → PDF, TXT → PDF | Server (LibreOffice headless) |
-| PDF → TXT | Server (PyMuPDF, `pypdf` fallback) |
-| PDF → PNG | Server (PyMuPDF, page 1 by default) |
+| **Organize PDF** | Merge PDF · Split PDF · Remove Pages · Compress PDF · Rotate PDF · Crop PDF |
+| **Edit & Secure PDF** | Sign PDF · Add Page Numbers · Unlock PDF |
+| **Convert to PDF** | JPG/PNG/WebP to PDF · Word to PDF · PowerPoint to PDF · Excel to PDF · HTML to PDF · Text to PDF |
+| **Convert from PDF** | PDF to JPG · PDF to Word · PDF to PowerPoint · PDF to Excel · PDF to PDF/A · PDF to Text |
+| **Image Tools** *(on-device, work offline)* | PNG to JPG · JPG to PNG · Image to WebP · Compress Image |
+
+### Highlights
+
+- **Sign PDF properly.** Draw your signature with your finger or type your name, then either drop it in a corner or place it by hand on the real page. You can put signatures on several pages at once, at different spots and sizes. Drag to move one, drag its corner to resize it, or type an exact size in px (1 px = 1 PDF point; an A4 page is 595 × 842 px).
+- **Guided tool screens.** Each tool works in the same three steps: *choose files → options → run*. The app checks your options before anything is uploaded and explains problems in plain language, for example *"Page 9 is out of range, this PDF has 4 pages."*
+- **Clear results.** After every job you see what changed in size (for example *1.2 MB → 380 KB, −68 %*). Each output is labelled with the tool that made it ("Made with Compress PDF").
+- **Your files, your phone.**
+  - **Save** copies results to the Gallery (images) or any folder you pick (all files), and confirms where each one went.
+  - **Share** hands a file to any app.
+  - **Rename** keeps the file extension safe.
+- **Search, filter and multi-select** across your files, with batch delete, batch save and "run a tool on the selection".
+- **Light and dark themes**, a server status indicator, recent activity on the home screen, and a storage summary in Settings.
+
+## Why we built it
+
+Converting a file on a phone is usually painful. You search for a converter website, upload your document to a server you know nothing about, and dodge pop-ups and ads. Often you hit a page limit, and then hunt for the download in your browser's files. Every task (merge, compress, sign, convert) can mean a different website or a different app.
+
+PolyFile was created to make that **one fast, private, phone-first workflow**:
+
+- **One app for the everyday jobs.** The 25 tools cover what people actually need for forms, assignments, invoices, and photos of documents.
+- **Built for the phone.** It works with your camera, gallery and file manager, and is sized for one-handed use. Results land back on your phone, not in a browser download list.
+- **Efficient.** Image tools run **on the device**, so they are instant and work offline. Heavy document work, such as Office conversion and PDF processing, runs on a small server built for exactly these jobs, so even an older phone gets quick, accurate results.
+- **Private by design.** The server keeps nothing. Each request is handled in its own temporary folder, which is deleted as soon as the result is sent back. There are no accounts, no tracking, and no ads.
+- **Honest.** Clear error messages, before-and-after file sizes, and no hidden limits.
+
+## How it works
+
+```
+┌──────────────────────────── Phone (Expo / React Native) ────────────────────────────┐
+│  Pickers: camera · gallery · documents                                              │
+│        │                                                                            │
+│        ▼                                                                            │
+│  Requested Files ──► Tool screen (options + validation) ──► Tool runner             │
+│                                                          │                    │     │
+│                                         on-device ◄──────┘                    │     │
+│                         (images, images → PDF)                                │     │
+│                                                                               ▼     │
+│  Output Files ◄────────────── result file ◄────────── HTTPS multipart upload        │
+│      │                                                                        │     │
+│      └─► Open · Share · Save to Gallery/folder · Rename · Run another tool    │     │
+└───────────────────────────────────────────────────────────────────────────────┼─────┘
+                                                                                ▼
+                     ┌────────────── FastAPI server (Docker on Render) ───────────────┐
+                     │  per-request temp dir → LibreOffice / Ghostscript / PyMuPDF …  │
+                     │  → result streamed back → temp dir deleted                     │
+                     └────────────────────────────────────────────────────────────────┘
+```
+
+## Tech stack
+
+### Mobile app
+
+| Area | Technology |
+| --- | --- |
+| Framework | **Expo SDK 58** with **React Native 0.88**, **React 19.3** and **TypeScript 6** |
+| Navigation | **Expo Router** (file-based routes): four tabs (Home, Tools, Files, Settings), a guided `tool/[id]` screen and an in-app camera screen |
+| Files | `expo-file-system` (new `File`/`Directory` API): app storage for Requested and Output files, and Android's folder picker for **Save to folder** |
+| Picking & capture | `expo-document-picker`, `expo-image-picker`, `expo-camera` |
+| On-device conversion | `expo-image-manipulator` (PNG/JPG/WebP conversion, compression), `expo-print` (images → PDF) |
+| Saving & sharing | `expo-media-library` (**Save to Gallery**), `expo-sharing` |
+| Signatures | `react-native-svg` for the drawing pad and live preview; a `PanResponder` placer that hit-tests each signature for move and resize |
+| UI | Custom themed components (light/dark via React context, saved in `@react-native-async-storage/async-storage`), app-styled dialogs and toasts instead of native alerts, `@expo/vector-icons`, `@react-native-community/slider` |
+| Quality | ESLint (`eslint-config-expo`, with the React Compiler rules) and `tsc --noEmit` |
+
+### Backend
+
+| Area | Technology |
+| --- | --- |
+| API | **Python 3.12**, **FastAPI**, **Uvicorn**, `python-multipart` |
+| Office → PDF | **LibreOffice** headless (Writer, Calc, Impress), with metric-compatible fonts (Liberation, Carlito, Caladea, DejaVu) so layouts survive |
+| PDF engine | **PyMuPDF**: merge, split, rotate, crop, remove pages, page numbers, signatures, page previews, PDF → images/text; `pypdf` as a fallback |
+| Compression & archiving | **Ghostscript**: PDF compression levels and PDF/A-2 |
+| PDF → Office | `pdf2docx` (Word), `python-pptx` (PowerPoint), `pdfplumber` + `openpyxl` (Excel tables) |
+| Images | **Pillow**: images → PDF, with EXIF rotation applied |
+| Packaging & hosting | **Docker** (`python:3.12-slim` plus system packages), deployed as a Docker web service on **Render** |
+
+### Delivery
+
+| Area | Technology |
+| --- | --- |
+| APK builds | **GitHub Actions**: on every `v*` tag it runs the typecheck, `expo prebuild`, Gradle `assembleRelease`, and publishes the APK to a **GitHub Release** |
+| Configuration | The `EXPO_PUBLIC_API_URL` Actions variable bakes the server address into the app at build time |
 
 ## Project layout
 
 ```
 src/
-  app/                 Expo Router screens
-    _layout.tsx        Theme + navigation stack
-    index.tsx          Home dashboard (quick actions, folder cards, server status)
-    folder/[kind].tsx  Requested / Output file lists (convert, preview, share, delete, merge→PDF)
-    camera.tsx         In-app camera (expo-camera)
-  components/          FolderCard, FileRow, QuickAction, ConvertSheet
-  services/
-    storage.ts         documentDirectory/requested/ and documentDirectory/output/
-    localConverter.ts  On-device image & image→PDF conversion
-    apiConverter.ts    Remote client for EXPO_PUBLIC_API_URL/convert
-    converter.ts       Routes conversions, preview & share helpers
-    pickers.ts         Gallery / document pickers
-    permissions.ts     Runtime permission + "Open Settings" prompts
-  theme/ThemeContext.tsx  Light/Dark mode persisted in AsyncStorage
-backend/               FastAPI service + Dockerfile
-.github/workflows/build-apk.yml  Builds an APK on v* tags
+  app/                      Expo Router screens
+    (tabs)/                 Home · Tools · Files · Settings
+    tool/[id].tsx           Guided tool screen (files → options → run → result)
+    camera.tsx              In-app camera
+  components/               Sheets, dialogs, signature pad & placer, file rows, UI kit
+  constants/                Tool registry (25 tools), signature helpers
+  services/                 Storage, pickers, tool runner, API client, on-device
+                            converter, history, save-to-phone, dialogs
+  theme/                    Light/dark theme
+backend/
+  main.py                   FastAPI endpoints
+  pdf_tools.py              PDF and conversion helpers
+  Dockerfile                Production image (LibreOffice + Ghostscript)
+assets/                     App icon, adaptive icon layers, splash
+.github/workflows/          APK build
 ```
 
-## Mobile app
+## Running it yourself
 
-Requires Node 22+ (Expo SDK 58).
+### App
+
+Requires Node 22+.
 
 ```bash
 npm install
-cp .env.example .env        # set EXPO_PUBLIC_API_URL
-npx expo run:android        # development build (camera & file modules need native code)
-npx tsc --noEmit            # typecheck
+echo "EXPO_PUBLIC_API_URL=http://<your-computer-LAN-IP>:8000" > .env
+npx expo start            # scan the QR code with Expo Go, or press "a" for an emulator
+npx tsc --noEmit          # typecheck
+npx expo lint             # lint
 ```
 
-`EXPO_PUBLIC_API_URL` examples: `http://10.0.2.2:8000` (Android emulator → host), `http://<LAN-IP>:8000` (physical device), or your Render URL. On-device conversions work without a server.
+Image tools work without a server. Everything else needs the backend running.
 
-## Backend
+### Backend
 
 ```bash
 cd backend
 docker build -t polyfile-backend .
 docker run --rm -p 8000:8000 polyfile-backend
 curl http://localhost:8000/health
-curl -F file=@sample.pdf -F target_format=docx http://localhost:8000/convert -o sample.docx
 ```
 
-All `POST` endpoints take `multipart/form-data` and return the result file as an attachment (`Content-Disposition: attachment; filename="..."`, named after the input, e.g. `Report_merged.pdf`).
+Environment variables:
 
-| Endpoint | Fields | Result |
+| Variable | Default | Meaning |
 | --- | --- | --- |
-| `GET /health` | – | `{"status","libreoffice","ghostscript","conversions":{src:[targets]},"tools":{...},"max_upload_mb"}` |
-| `POST /convert` | `file` **or** `files` (several images), `target_format`, `page` (default 1), `all_pages` (default false) | converted file (see below) |
-| `POST /pdf/merge` | `files` (2+ PDFs, merged in upload order) | `<first>_merged.pdf` |
-| `POST /pdf/split` | `file`, `ranges` (e.g. `1-3, 5`), `mode` = `range` (default) \| `all` | `range`: `<stem>_pages_1-3_5.pdf`; `all`: `<stem>_pages.zip` of `<stem>_page_01.pdf`… (honours `ranges` if given) |
-| `POST /pdf/compress` | `file`, `level` = `low` \| `balanced` (default) \| `strong` | `<stem>_compressed.pdf` (original bytes if it couldn't be made smaller; `X-Original-Size`, `X-Compressed-Size`, `X-Compression-Engine` headers) |
-| `POST /pdf/rotate` | `file`, `angle` = `90` \| `180` \| `270`, `pages` (optional range, default all) | `<stem>_rotated.pdf` |
+| `PORT` | `8000` | Listen port (Render sets it automatically) |
+| `MAX_UPLOAD_MB` | `50` | Size limit per file |
+| `MAX_FILES` | `100` | Files per request |
+| `CONVERSION_TIMEOUT_S` | `120` | Time limit per job |
+| `PNG_DPI` | `150` | Resolution of page images |
+| `JPG_QUALITY` | `90` | JPG quality |
 
-`/convert` conversions (source detected from the file extension, falling back to the MIME type):
+### API
 
-| Source | `target_format` | Engine |
-| --- | --- | --- |
-| `jpg`/`jpeg`/`png`/`webp` (one or many via `files`) | `pdf` | Pillow + PyMuPDF, one page per image in upload order, EXIF rotation applied |
-| `doc`/`docx`, `ppt`/`pptx`, `xls`/`xlsx`, `html`/`htm`, `txt` | `pdf` | LibreOffice headless (TXT falls back to PyMuPDF without LibreOffice) |
-| `pdf` | `docx` | pdf2docx |
-| `pdf` | `txt` | PyMuPDF (`pypdf` fallback) |
-| `pdf` | `png`, `jpg` | PyMuPDF; `page` → `<stem>_p<page>.<ext>`, `all_pages=true` → `<stem>_pages.zip` |
-| `pdf` | `pptx` | each page rendered as a full-slide picture (python-pptx), page text in speaker notes |
-| `pdf` | `xlsx` | pdfplumber tables → openpyxl, one sheet per page (`Page N`), text lines if no tables |
-| `pdf` | `pdfa` | Ghostscript PDF/A-2 (`<stem>_pdfa.pdf`) |
+All `POST` endpoints take `multipart/form-data` and return the result file as an attachment. Errors are JSON, `{"detail": "<message>"}`, written so they can be shown to the user as they are.
 
-Compression uses Ghostscript (`/printer`, `/ebook`, `/screen` with 300/150/72 dpi downsampling); without Ghostscript it falls back to lossless PyMuPDF optimisation.
-
-Errors are JSON `{"detail": "<message>"}`: `400` bad/unsupported input (incl. password-protected or damaged PDFs), `413` file over `MAX_UPLOAD_MB`, `422` invalid page range / page number (e.g. *"Page 9 is out of range — this PDF has 4 pages."*), `503` LibreOffice/Ghostscript missing, `504` timeout. Each request runs in its own `polyfile-*` temp directory, which is deleted after the response is sent (or immediately on error).
+| Endpoint | Fields |
+| --- | --- |
+| `GET /health` | Status, available engines, supported conversions and tools |
+| `POST /convert` | `file` or `files` (several images), `target_format`, `page`, `all_pages` |
+| `POST /pdf/merge` | `files` (2 or more PDFs, in order) |
+| `POST /pdf/split` | `file`, `mode` = `range` \| `all`, `ranges` (e.g. `1-3, 5`) |
+| `POST /pdf/compress` | `file`, `level` = `low` \| `balanced` \| `strong` |
+| `POST /pdf/rotate` | `file`, `angle` = `90` \| `180` \| `270`, `pages` |
+| `POST /pdf/remove-pages` | `file`, `pages` (e.g. `2, 5-7`) |
+| `POST /pdf/crop` | `file`, `mode` = `auto` \| `margins`, `top`/`right`/`bottom`/`left` (% of the page) |
+| `POST /pdf/page-numbers` | `file`, `position`, `format` |
+| `POST /pdf/unlock` | `file`, `password` |
+| `POST /pdf/sign` | `file`, `mode` = `draw` \| `type`, `strokes` or `text`, `color`, `position`, `pages`, `width` (px), `placements` (JSON list of `{page, x, y, width}`) |
+| `POST /pdf/preview` | `file`, `page`. Returns a PNG of the page, with its size in the `X-Page-*` headers |
 
 ```bash
 curl -F files=@a.pdf -F files=@b.pdf http://localhost:8000/pdf/merge -o merged.pdf
-curl -F file=@a.pdf -F ranges="1-3, 5" http://localhost:8000/pdf/split -o part.pdf
+curl -F file=@report.docx -F target_format=pdf http://localhost:8000/convert -o report.pdf
 curl -F file=@a.pdf -F level=strong http://localhost:8000/pdf/compress -o small.pdf
-curl -F file=@a.pdf -F angle=90 -F pages=2 http://localhost:8000/pdf/rotate -o rotated.pdf
-curl -F files=@1.jpg -F files=@2.png -F target_format=pdf http://localhost:8000/convert -o photos.pdf
-cd backend && python -m unittest test_pdf_tools   # page-range parser tests
 ```
 
-Environment variables: `PORT` (default `8000`), `MAX_UPLOAD_MB` (default `50`, per file), `MAX_FILES` (default `100`), `CONVERSION_TIMEOUT_S` (default `120`), `PNG_DPI` (default `150`, also used for JPG and PPTX page renders), `JPG_QUALITY` (default `90`).
+## Deploying
 
-**Render:** create a *Web Service* → *Docker*, root directory `backend`. Render supplies `PORT` automatically.
+1. **Backend on Render.** Create a *New → Web Service*, choose this repository, set *Language: Docker* and *Root Directory: `backend`*. Render redeploys on every push to `main`.
+2. **Point the app at it.** In *Settings → Secrets and variables → Actions → Variables*, add `EXPO_PUBLIC_API_URL` = your Render address (no trailing `/`).
+3. **Release an APK.** Bump `version` (and `android.versionCode`) in `app.json`, then:
+   ```bash
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+   GitHub Actions builds `polyfile-v1.0.1.apk` and attaches it to the release.
 
-## Releasing an APK
-
-Set a repository **Actions variable** `EXPO_PUBLIC_API_URL` (Settings → Secrets and variables → Actions → Variables), then push a tag:
-
-```bash
-git tag -a v1.0.0 -m "Release v1.0.0"
-git push origin v1.0.0
-```
-
-The workflow builds `polyfile-v1.0.0.apk`, uploads it as an artifact and attaches it to a GitHub Release. The release build is signed with the default debug keystore from `expo prebuild`, which is fine for sideloading. For Play Store distribution configure your own upload keystore (or use EAS Build).
+The free Render plan sleeps after 15 minutes without traffic. The first request after that takes about a minute while it wakes up.
 
 ## Notes
 
-- `android.usesCleartextTraffic` is enabled (via `expo-build-properties`) so the app can reach an `http://` backend on your LAN. Disable it once you only use HTTPS.
-- `READ_MEDIA_IMAGES` is declared as requested; on Android 13+ the system Photo Picker works without it, and Google Play restricts that permission to apps with a core gallery use case — remove it before a Play Store submission if needed.
+- **Signing:** release APKs are signed with the default key from `expo prebuild`, which is fine for installing directly. Publishing on Google Play needs your own upload key (or EAS Build).
+- **Plain HTTP:** `usesCleartextTraffic` is enabled so the app can reach a server on your local network during development. Turn it off if you only use HTTPS.

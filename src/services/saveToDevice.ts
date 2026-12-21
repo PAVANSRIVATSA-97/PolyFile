@@ -8,7 +8,7 @@ import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { Platform } from 'react-native';
 
 import { shareFile } from './converter';
-import { showDialog, showError, toast } from './dialog';
+import { showDialog, showError } from './dialog';
 import { isImage, mimeFor } from './formats';
 import type { StoredFile } from './storage';
 
@@ -114,16 +114,29 @@ export async function saveToPhone(files: StoredFile[]): Promise<void> {
   try {
     if (where === 'gallery') {
       const count = await saveToGallery(files);
-      toast(count === 1 ? 'Saved to Gallery' : `${count} images saved to Gallery`);
+      await showDialog({
+        title: count === 1 ? 'Saved to Gallery' : `${count} images saved to Gallery`,
+        message:
+          count === 1
+            ? `“${files.find(canSaveToGallery)?.name}” is now in your phone’s Gallery (Photos app).`
+            : 'You’ll find them in your phone’s Gallery (Photos app).',
+        tone: 'success',
+      });
       return;
     }
     const result = await saveToFolder(files);
     if (!result) return;
-    toast(
-      result.names.length === 1
-        ? `Saved “${result.names[0]}” to ${result.folder}`
-        : `${result.names.length} files saved to ${result.folder}`,
-    );
+    await showDialog({
+      title: result.names.length === 1 ? 'File saved' : `${result.names.length} files saved`,
+      message:
+        result.names.length === 1
+          ? `“${result.names[0]}” was saved to the “${result.folder}” folder on your phone. Open it from the Files app.`
+          : `Saved to the “${result.folder}” folder on your phone:\n${result.names
+              .slice(0, 6)
+              .map((n) => `• ${n}`)
+              .join('\n')}${result.names.length > 6 ? `\n…and ${result.names.length - 6} more` : ''}`,
+      tone: 'success',
+    });
   } catch (error) {
     await showError(where === 'gallery' ? 'Couldn’t save to Gallery' : 'Couldn’t save the file', error);
   }
