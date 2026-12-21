@@ -58,6 +58,35 @@ export function folderStats(kind: FolderKind): { count: number; bytes: number } 
   return { count: files.length, bytes: files.reduce((sum, f) => sum + f.size, 0) };
 }
 
+/** Deletes every file in a folder; returns how many were removed. */
+export function clearFolder(kind: FolderKind): number {
+  const files = listFiles(kind);
+  for (const f of files) deleteFile(f.uri);
+  return files.length;
+}
+
+/** Size of the app's temporary cache (picker copies, camera shots, print output). */
+export function cacheSize(): number {
+  try {
+    return new Directory(Paths.cache).size ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Empties the temporary cache. Requested/Output files are untouched. Returns bytes freed. */
+export function clearCache(): number {
+  const before = cacheSize();
+  for (const entry of new Directory(Paths.cache).list()) {
+    try {
+      entry.delete();
+    } catch {
+      // In use or owned by the system — skip it.
+    }
+  }
+  return Math.max(0, before - cacheSize());
+}
+
 export function sanitizeName(name: string): string {
   const cleaned = name.replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '');
   return cleaned.length > 0 ? cleaned : `file_${Date.now()}`;
@@ -136,6 +165,35 @@ export async function moveToOutput(sourceUri: string, name: string): Promise<Sto
     }
   }
   return toStoredFile(new File(destination.uri));
+}
+
+/**
+ * Renames a stored file, keeping its extension (so it still opens and runs the
+ * same tools). `newStem` is the name without the extension. Throws a
+ * user-facing message when the name is empty or already taken.
+ */
+export function renameFile(file: StoredFile, newStem: string): StoredFile {
+  const lower = getExtension(file.name);
+  const ext = lower ? file.name.slice(-lower.length) : ''; // keep the original casing, e.g. "PDF"
+  const typed = newStem.trim();
+  // Accept "report.pdf" typed for a PDF without doubling the extension.
+  const stem = lower && typed.toLowerCase().endsWith(`.${lower}`) ? typed.slice(0, -(lower.length + 1)) : typed;
+  if (!stem.trim()) throw new Error('Enter a name for the file.');
+  if (/^\.+$/.test(stem.trim())) throw new Error('Choose a name with letters or numbers.');
+  const cleaned = stem.replace(/[\\/:*?"<>|\r\n\t]+/g, '_').trim().replace(/^\.+/, '');
+  if (cleaned.length > 150) throw new Error('That name is too long — keep it under 150 characters.');
+  const name = ext ? `${cleaned}.${ext}` : cleaned;
+  if (name === file.name) return file;
+  const source = new File(file.uri);
+  if (!source.exists) throw new Error('This file no longer exists.');
+  const parent = source.parentDirectory;
+  const target = new File(parent, name);
+  // Case-only renames ("report" → "Report") are fine; anything else must be free.
+  if (target.exists && name.toLowerCase() !== file.name.toLowerCase()) {
+    throw new Error(`There's already a file called “${name}” here. Choose another name.`);
+  }
+  source.rename(name);
+  return toStoredFile(new File(parent, name));
 }
 
 export function deleteFile(uri: string): void {

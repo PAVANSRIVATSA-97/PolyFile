@@ -27,6 +27,7 @@ export async function convertImage(
   source: StoredFile,
   target: ImageTarget,
   quality = 0.9,
+  outputName?: string,
 ): Promise<StoredFile> {
   if (!isImage(source.format)) {
     throw new Error(`${source.name} is not a supported image.`);
@@ -38,7 +39,7 @@ export async function convertImage(
       format: SAVE_FORMAT[target],
       compress: target === 'png' ? 1 : clampQuality(quality),
     });
-    return await moveToOutput(result.uri, `${baseName(source.name)}.${target}`);
+    return await moveToOutput(result.uri, outputName ?? `${baseName(source.name)}.${target}`);
   } finally {
     context.release();
   }

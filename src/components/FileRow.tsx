@@ -1,22 +1,29 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { iconFor } from '../services/formats';
+import { getTool } from '../constants/tools';
+import { formatLabel, iconFor } from '../services/formats';
+import type { HistoryEntry } from '../services/history';
 import { formatBytes, formatDate, type StoredFile } from '../services/storage';
 import { useTheme } from '../theme/ThemeContext';
+import { SizeDelta } from './SizeDelta';
+import { Badge } from './ui';
 
 type Props = {
   file: StoredFile;
-  canConvert: boolean;
-  busyLabel?: string | null;
+  /** Conversion record for output files, used to show the size delta. */
+  history?: HistoryEntry;
+  canRunTool: boolean;
   selected?: boolean;
   selectionMode?: boolean;
-  onToggleSelect?: () => void;
-  onLongPress?: () => void;
-  onConvert: () => void;
+  onToggleSelect: () => void;
+  onRunTool: () => void;
   onPreview: () => void;
   onShare: () => void;
+  /** Save a copy on the phone (Gallery or a folder). */
+  onSave: () => void;
+  onRename: () => void;
   onDelete: () => void;
 };
 
@@ -25,22 +32,19 @@ function RowAction({
   label,
   onPress,
   color,
-  disabled,
 }: {
   icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
   label: string;
   onPress: () => void;
   color: string;
-  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, { opacity: disabled ? 0.35 : pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]}
     >
       <MaterialCommunityIcons name={icon} size={20} color={color} />
       <Text style={[styles.actionLabel, { color }]}>{label}</Text>
@@ -50,24 +54,26 @@ function RowAction({
 
 export function FileRow({
   file,
-  canConvert,
-  busyLabel,
+  history,
+  canRunTool,
   selected,
   selectionMode,
   onToggleSelect,
-  onLongPress,
-  onConvert,
+  onRunTool,
   onPreview,
   onShare,
+  onSave,
+  onRename,
   onDelete,
 }: Props) {
   const { colors } = useTheme();
-  const busy = Boolean(busyLabel);
+  const tool = history?.toolId ? getTool(history.toolId) : undefined;
 
   return (
     <Pressable
       onPress={selectionMode ? onToggleSelect : onPreview}
-      onLongPress={onLongPress}
+      onLongPress={onToggleSelect}
+      accessibilityHint={selectionMode ? 'Toggles selection' : 'Opens the file. Long-press to select.'}
       style={[
         styles.row,
         {
@@ -93,28 +99,38 @@ export function FileRow({
             {file.name}
           </Text>
           <View style={styles.metaRow}>
-            <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.badgeText, { color: colors.primaryText }]}>{file.format.toUpperCase()}</Text>
-            </View>
+            <Badge label={formatLabel(file.format)} />
             <Text style={[styles.meta, { color: colors.textMuted }]}>
-              {formatBytes(file.size)} · {formatDate(file.modifiedAt)}
+              {history ? formatDate(file.modifiedAt) : `${formatBytes(file.size)} · ${formatDate(file.modifiedAt)}`}
             </Text>
           </View>
+          {tool ? (
+            <View
+              style={[styles.toolTag, { backgroundColor: `${tool.accentColor}1A` }]}
+              accessibilityLabel={`Made with ${tool.title}`}
+            >
+              <MaterialCommunityIcons name={tool.icon} size={13} color={tool.accentColor} />
+              <Text style={[styles.toolText, { color: tool.accentColor }]} numberOfLines={1}>
+                Made with {tool.title}
+              </Text>
+            </View>
+          ) : null}
+          {history ? (
+            <View style={styles.metaRow}>
+              <Badge label={`${formatLabel(history.sourceFormat)} → ${formatLabel(history.outputFormat)}`} tone="muted" />
+              <SizeDelta before={history.sourceBytes} after={file.size} />
+            </View>
+          ) : null}
         </View>
       </View>
 
-      {busy ? (
-        <View style={styles.busy}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={[styles.meta, { color: colors.textMuted }]}>{busyLabel}</Text>
-        </View>
-      ) : !selectionMode ? (
+      {!selectionMode ? (
         <View style={[styles.actions, { borderTopColor: colors.border }]}>
-          {canConvert ? (
-            <RowAction icon="swap-horizontal" label="Convert" color={colors.primary} onPress={onConvert} />
-          ) : null}
-          <RowAction icon="eye-outline" label="Preview" color={colors.text} onPress={onPreview} />
+          {canRunTool ? <RowAction icon="tools" label="Tool" color={colors.primary} onPress={onRunTool} /> : null}
+          <RowAction icon="eye-outline" label="Open" color={colors.text} onPress={onPreview} />
+          <RowAction icon="download-outline" label="Save" color={colors.text} onPress={onSave} />
           <RowAction icon="share-variant-outline" label="Share" color={colors.text} onPress={onShare} />
+          <RowAction icon="pencil-outline" label="Rename" color={colors.text} onPress={onRename} />
           <RowAction icon="trash-can-outline" label="Delete" color={colors.danger} onPress={onDelete} />
         </View>
       ) : null}
@@ -123,22 +139,30 @@ export function FileRow({
 }
 
 const styles = StyleSheet.create({
-  row: { borderRadius: 14, padding: 14, gap: 12 },
+  row: { borderRadius: 16, padding: 14, gap: 12 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconWrap: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  iconWrap: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   info: { flex: 1, gap: 6 },
   name: { fontSize: 15, fontWeight: '600' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   meta: { fontSize: 12 },
+  toolTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    maxWidth: '100%',
+  },
+  toolText: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
   actions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 10,
   },
-  action: { alignItems: 'center', gap: 2, paddingHorizontal: 8 },
+  action: { alignItems: 'center', gap: 2, paddingHorizontal: 4, minWidth: 44 },
   actionLabel: { fontSize: 11, fontWeight: '600' },
-  busy: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 },
 });

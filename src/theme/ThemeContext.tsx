@@ -15,6 +15,7 @@ export type Palette = {
   primaryText: string;
   danger: string;
   success: string;
+  warning: string;
 };
 
 const light: Palette = {
@@ -28,6 +29,7 @@ const light: Palette = {
   primaryText: '#FFFFFF',
   danger: '#D6336C',
   success: '#2F9E44',
+  warning: '#E67700',
 };
 
 const dark: Palette = {
@@ -41,6 +43,7 @@ const dark: Palette = {
   primaryText: '#0E1116',
   danger: '#F06595',
   success: '#69DB7C',
+  warning: '#FFC078',
 };
 
 const STORAGE_KEY = 'polyfile.theme';
@@ -49,6 +52,7 @@ type ThemeContextValue = {
   mode: ThemeMode;
   colors: Palette;
   toggle: () => void;
+  setMode: (mode: ThemeMode) => void;
   ready: boolean;
 };
 
@@ -67,17 +71,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       .finally(() => setReady(true));
   }, []);
 
-  const toggle = useCallback(() => {
-    setMode((prev) => {
-      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
-      AsyncStorage.setItem(STORAGE_KEY, next).catch(() => undefined);
-      return next;
-    });
+  const setAndPersist = useCallback((next: ThemeMode) => {
+    setMode(next);
+    AsyncStorage.setItem(STORAGE_KEY, next).catch(() => undefined);
   }, []);
 
+  const toggle = useCallback(() => {
+    setAndPersist(mode === 'dark' ? 'light' : 'dark');
+  }, [mode, setAndPersist]);
+
   const value = useMemo<ThemeContextValue>(
-    () => ({ mode, colors: mode === 'dark' ? dark : light, toggle, ready }),
-    [mode, toggle, ready],
+    () => ({ mode, colors: mode === 'dark' ? dark : light, toggle, setMode: setAndPersist, ready }),
+    [mode, toggle, setAndPersist, ready],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

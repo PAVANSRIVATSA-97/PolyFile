@@ -1,25 +1,42 @@
-export type FileFormat = 'png' | 'jpg' | 'jpeg' | 'webp' | 'pdf' | 'docx' | 'txt' | 'unknown';
+export type FileFormat =
+  | 'png'
+  | 'jpg'
+  | 'jpeg'
+  | 'webp'
+  | 'pdf'
+  | 'doc'
+  | 'docx'
+  | 'ppt'
+  | 'pptx'
+  | 'xls'
+  | 'xlsx'
+  | 'html'
+  | 'txt'
+  | 'zip'
+  | 'unknown';
 
-export type ConversionEngine = 'local' | 'remote';
-
-export type ConversionTarget = {
-  format: Exclude<FileFormat, 'unknown'>;
-  engine: ConversionEngine;
-  /** Whether a quality slider makes sense for this target. */
-  supportsQuality: boolean;
-};
+export type KnownFormat = Exclude<FileFormat, 'unknown'>;
 
 export const IMAGE_FORMATS: FileFormat[] = ['png', 'jpg', 'jpeg', 'webp'];
 
-export const MIME_TYPES: Record<Exclude<FileFormat, 'unknown'>, string> = {
+export const MIME_TYPES: Record<KnownFormat, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   webp: 'image/webp',
   pdf: 'application/pdf',
+  doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  html: 'text/html',
   txt: 'text/plain',
+  zip: 'application/zip',
 };
+
+const KNOWN = Object.keys(MIME_TYPES) as KnownFormat[];
 
 export function getExtension(name: string): string {
   const idx = name.lastIndexOf('.');
@@ -28,25 +45,12 @@ export function getExtension(name: string): string {
 
 export function detectFormat(name: string, mimeType?: string | null): FileFormat {
   const ext = getExtension(name);
-  if ((['png', 'jpg', 'jpeg', 'webp', 'pdf', 'docx', 'txt'] as string[]).includes(ext)) {
-    return ext as FileFormat;
-  }
-  switch (mimeType) {
-    case 'image/png':
-      return 'png';
-    case 'image/jpeg':
-      return 'jpg';
-    case 'image/webp':
-      return 'webp';
-    case 'application/pdf':
-      return 'pdf';
-    case MIME_TYPES.docx:
-      return 'docx';
-    case 'text/plain':
-      return 'txt';
-    default:
-      return 'unknown';
-  }
+  if (ext === 'htm') return 'html';
+  if ((KNOWN as string[]).includes(ext)) return ext as FileFormat;
+  if (!mimeType) return 'unknown';
+  if (mimeType === 'image/jpeg') return 'jpg';
+  const match = KNOWN.find((f) => MIME_TYPES[f] === mimeType);
+  return match ?? 'unknown';
 }
 
 export function isImage(format: FileFormat): boolean {
@@ -57,34 +61,72 @@ export function mimeFor(format: FileFormat): string {
   return format === 'unknown' ? 'application/octet-stream' : MIME_TYPES[format];
 }
 
-/** All conversions PolyFile supports for a given source format. */
-export function getTargets(source: FileFormat): ConversionTarget[] {
-  if (isImage(source)) {
-    const imageTargets: ConversionTarget[] = (['png', 'jpg', 'jpeg', 'webp'] as const)
-      .filter((f) => f !== source)
-      .map((format) => ({ format, engine: 'local', supportsQuality: format !== 'png' }));
-    return [...imageTargets, { format: 'pdf', engine: 'local', supportsQuality: false }];
-  }
-  switch (source) {
+/** Human label for a badge, e.g. "DOCX". JPEG and JPG read the same to users. */
+export function formatLabel(format: FileFormat | 'mixed'): string {
+  if (format === 'jpeg') return 'JPG';
+  return format.toUpperCase();
+}
+
+export type FormatFilter = 'all' | 'pdf' | 'word' | 'office' | 'images' | 'html';
+
+export const FORMAT_FILTERS: { key: FormatFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'pdf', label: 'PDF' },
+  { key: 'word', label: 'Word' },
+  { key: 'office', label: 'Office' },
+  { key: 'images', label: 'Images' },
+  { key: 'html', label: 'HTML' },
+];
+
+export function matchesFilter(format: FileFormat, filter: FormatFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
     case 'pdf':
-      return [
-        { format: 'docx', engine: 'remote', supportsQuality: false },
-        { format: 'txt', engine: 'remote', supportsQuality: false },
-        { format: 'png', engine: 'remote', supportsQuality: false },
-      ];
-    case 'docx':
-      return [{ format: 'pdf', engine: 'remote', supportsQuality: false }];
-    case 'txt':
-      return [{ format: 'pdf', engine: 'remote', supportsQuality: false }];
-    default:
-      return [];
+      return format === 'pdf';
+    case 'word':
+      return format === 'doc' || format === 'docx' || format === 'txt';
+    case 'office':
+      return format === 'ppt' || format === 'pptx' || format === 'xls' || format === 'xlsx';
+    case 'images':
+      return isImage(format);
+    case 'html':
+      return format === 'html';
   }
 }
 
-export function iconFor(format: FileFormat): 'file-image-outline' | 'file-pdf-box' | 'file-word-outline' | 'file-document-outline' | 'file-outline' {
+export type FormatIcon =
+  | 'file-image-outline'
+  | 'file-pdf-box'
+  | 'file-word-outline'
+  | 'file-powerpoint-outline'
+  | 'file-excel-outline'
+  | 'language-html5'
+  | 'file-document-outline'
+  | 'folder-zip-outline'
+  | 'file-outline';
+
+export function iconFor(format: FileFormat): FormatIcon {
   if (isImage(format)) return 'file-image-outline';
-  if (format === 'pdf') return 'file-pdf-box';
-  if (format === 'docx') return 'file-word-outline';
-  if (format === 'txt') return 'file-document-outline';
-  return 'file-outline';
+  switch (format) {
+    case 'pdf':
+      return 'file-pdf-box';
+    case 'doc':
+    case 'docx':
+      return 'file-word-outline';
+    case 'ppt':
+    case 'pptx':
+      return 'file-powerpoint-outline';
+    case 'xls':
+    case 'xlsx':
+      return 'file-excel-outline';
+    case 'html':
+      return 'language-html5';
+    case 'txt':
+      return 'file-document-outline';
+    case 'zip':
+      return 'folder-zip-outline';
+    default:
+      return 'file-outline';
+  }
 }

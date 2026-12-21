@@ -5,12 +5,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     HOME=/tmp
 
-# LibreOffice (headless Writer only) for DOCX/TXT -> PDF, plus fonts for faithful rendering.
+# LibreOffice headless (Writer/Calc/Impress) for Office/HTML/TXT -> PDF, Ghostscript for
+# PDF compression and PDF/A, plus fonts (incl. metric-compatible Calibri/Cambria substitutes).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libreoffice-writer-nogui \
+        libreoffice-calc-nogui \
+        libreoffice-impress-nogui \
+        ghostscript \
         fonts-dejavu \
         fonts-liberation \
+        fonts-crosextra-carlito \
+        fonts-crosextra-caladea \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -18,7 +24,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY main.py .
+COPY main.py pdf_tools.py ./
 
 RUN useradd --create-home --uid 10001 polyfile
 USER polyfile

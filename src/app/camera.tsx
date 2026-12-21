@@ -1,10 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, type CameraType } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showError } from '../services/dialog';
+import { exitToTab } from '../services/navigation';
 import { importCapturedPhoto } from '../services/pickers';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -14,6 +16,7 @@ export default function CameraScreen() {
   const [facing, setFacing] = useState<CameraType>('back');
   const [capturing, setCapturing] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+  const navigation = useNavigation();
 
   if (!permission) {
     return (
@@ -55,10 +58,14 @@ export default function CameraScreen() {
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 1 });
       if (!photo?.uri) throw new Error('No photo was captured.');
-      await importCapturedPhoto(photo.uri);
-      router.replace({ pathname: '/folder/[kind]', params: { kind: 'requested' } });
+      const stored = await importCapturedPhoto(photo.uri);
+      exitToTab(navigation, 'files', {
+        segment: 'requested',
+        pending: JSON.stringify([stored.name]),
+        at: String(Date.now()),
+      });
     } catch (error) {
-      Alert.alert('Capture failed', error instanceof Error ? error.message : String(error));
+      showError('Capture failed', error);
       setCapturing(false);
     }
   };

@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '../components/DialogHost';
 import { ensureFolders } from '../services/storage';
 import { ThemeProvider, useTheme } from '../theme/ThemeContext';
 
@@ -24,14 +25,16 @@ function RootStack() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '700' },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'PolyFile' }} />
-        <Stack.Screen name="folder/[kind]" options={{ title: '' }} />
-        <Stack.Screen name="camera" options={{ title: 'Camera', presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="tool/[id]" options={{ title: '' }} />
+        <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       </Stack>
+      <DialogHost />
     </>
   );
 }
