@@ -11,6 +11,17 @@
 
 ---
 
+## Get the app
+
+PolyFile is **free for everyone**: no ads, no subscriptions, no sign-up, no paywalls, no watermarks.
+
+1. Open the **[latest release](https://github.com/PAVANSRIVATSA-97/PolyFile/releases/latest)** on your Android phone.
+2. Under **Assets**, tap `polyfile-v….apk` to download it.
+3. Open the downloaded file and tap **Install**. If Android asks, allow installs from your browser; this is normal for apps that come from outside the Play Store.
+4. Open **PolyFile**, pick a file or snap a photo, and try any tool.
+
+New versions are published on the same [Releases](https://github.com/PAVANSRIVATSA-97/PolyFile/releases) page. Installing a newer APK updates the app and keeps your files.
+
 ## What is PolyFile?
 
 PolyFile is a mobile app for converting and editing files straight from your phone. Pick a file from your storage, choose a photo from the gallery, or take one with the camera. Then choose a tool and get the result back in seconds. Everything you work on stays organised in two folders inside the app, **Requested Files** (your inputs) and **Output Files** (your results). You can open, share, rename, or save any file to your phone's Gallery or a folder such as Downloads.
@@ -46,7 +57,8 @@ PolyFile was created to make that **one fast, private, phone-first workflow**:
 - **One app for the everyday jobs.** The 25 tools cover what people actually need for forms, assignments, invoices, and photos of documents.
 - **Built for the phone.** It works with your camera, gallery and file manager, and is sized for one-handed use. Results land back on your phone, not in a browser download list.
 - **Efficient.** Image tools run **on the device**, so they are instant and work offline. Heavy document work, such as Office conversion and PDF processing, runs on a small server built for exactly these jobs, so even an older phone gets quick, accurate results.
-- **Private by design.** The server keeps nothing. Each request is handled in its own temporary folder, which is deleted as soon as the result is sent back. There are no accounts, no tracking, and no ads.
+- **Private by design.** The server keeps nothing. Each request is handled in its own temporary folder, which is deleted as soon as the result is sent back. There are no accounts and no tracking.
+- **Free for all.** No ads, no subscriptions, no "premium" tools, no page limits behind a paywall. Every tool is available to everyone.
 - **Honest.** Clear error messages, before-and-after file sizes, and no hidden limits.
 
 ## How it works
@@ -126,67 +138,6 @@ backend/
   Dockerfile                Production image (LibreOffice + Ghostscript)
 assets/                     App icon, adaptive icon layers, splash
 .github/workflows/          APK build
-```
-
-## Running it yourself
-
-### App
-
-Requires Node 22+.
-
-```bash
-npm install
-echo "EXPO_PUBLIC_API_URL=http://<your-computer-LAN-IP>:8000" > .env
-npx expo start            # scan the QR code with Expo Go, or press "a" for an emulator
-npx tsc --noEmit          # typecheck
-npx expo lint             # lint
-```
-
-Image tools work without a server. Everything else needs the backend running.
-
-### Backend
-
-```bash
-cd backend
-docker build -t polyfile-backend .
-docker run --rm -p 8000:8000 polyfile-backend
-curl http://localhost:8000/health
-```
-
-Environment variables:
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `PORT` | `8000` | Listen port (Render sets it automatically) |
-| `MAX_UPLOAD_MB` | `50` | Size limit per file |
-| `MAX_FILES` | `100` | Files per request |
-| `CONVERSION_TIMEOUT_S` | `120` | Time limit per job |
-| `PNG_DPI` | `150` | Resolution of page images |
-| `JPG_QUALITY` | `90` | JPG quality |
-
-### API
-
-All `POST` endpoints take `multipart/form-data` and return the result file as an attachment. Errors are JSON, `{"detail": "<message>"}`, written so they can be shown to the user as they are.
-
-| Endpoint | Fields |
-| --- | --- |
-| `GET /health` | Status, available engines, supported conversions and tools |
-| `POST /convert` | `file` or `files` (several images), `target_format`, `page`, `all_pages` |
-| `POST /pdf/merge` | `files` (2 or more PDFs, in order) |
-| `POST /pdf/split` | `file`, `mode` = `range` \| `all`, `ranges` (e.g. `1-3, 5`) |
-| `POST /pdf/compress` | `file`, `level` = `low` \| `balanced` \| `strong` |
-| `POST /pdf/rotate` | `file`, `angle` = `90` \| `180` \| `270`, `pages` |
-| `POST /pdf/remove-pages` | `file`, `pages` (e.g. `2, 5-7`) |
-| `POST /pdf/crop` | `file`, `mode` = `auto` \| `margins`, `top`/`right`/`bottom`/`left` (% of the page) |
-| `POST /pdf/page-numbers` | `file`, `position`, `format` |
-| `POST /pdf/unlock` | `file`, `password` |
-| `POST /pdf/sign` | `file`, `mode` = `draw` \| `type`, `strokes` or `text`, `color`, `position`, `pages`, `width` (px), `placements` (JSON list of `{page, x, y, width}`) |
-| `POST /pdf/preview` | `file`, `page`. Returns a PNG of the page, with its size in the `X-Page-*` headers |
-
-```bash
-curl -F files=@a.pdf -F files=@b.pdf http://localhost:8000/pdf/merge -o merged.pdf
-curl -F file=@report.docx -F target_format=pdf http://localhost:8000/convert -o report.pdf
-curl -F file=@a.pdf -F level=strong http://localhost:8000/pdf/compress -o small.pdf
 ```
 
 ## Deploying
